@@ -60,7 +60,7 @@ A production-grade cross-chain bridge implementation featuring a two-chain asset
 ```bash
 # Clone the repository
 git clone <repository-url>
-cd bonussss
+cd OmniVault-Bridge
 
 # Copy environment file
 cp .env.example .env
