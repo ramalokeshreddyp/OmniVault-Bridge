@@ -1,0 +1,95 @@
+services:
+  chain-a:
+    image: ghcr.io/foundry-rs/foundry:latest
+    entrypoint: []
+    command: ["anvil", "--host", "0.0.0.0", "--port", "8545", "--chain-id", "1111", "--block-time", "2", "--accounts", "10", "--balance", "10000"]
+    ports:
+      - "8545:8545"
+    healthcheck:
+      test: ["CMD", "cast", "client", "--rpc-url", "http://localhost:8545"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - bridge-network
+
+  chain-b:
+    image: ghcr.io/foundry-rs/foundry:latest
+    entrypoint: []
+    command: ["anvil", "--host", "0.0.0.0", "--port", "9545", "--chain-id", "2222", "--block-time", "2", "--accounts", "10", "--balance", "10000"]
+    ports:
+      - "9545:9545"
+    healthcheck:
+      test: ["CMD", "cast", "client", "--rpc-url", "http://localhost:9545"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - bridge-network
+
+  deploy-contracts:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      - CHAIN_A_RPC_URL=http://chain-a:8545
+      - CHAIN_B_RPC_URL=http://chain-b:9545
+      - DEPLOYER_PRIVATE_KEY=${DEPLOYER_PRIVATE_KEY}
+      - CHAIN_A_ID=1111
+      - CHAIN_B_ID=2222
+    command: >
+      sh -c "
+        echo 'Installing dependencies...' &&
+        npm install &&
+        echo 'Waiting for chains to be ready...' &&
+        sleep 10 &&
+        echo 'Deploying to Chain A...' &&
+        npx hardhat run --no-compile scripts/deployChainA.js --network chainA &&
+        echo 'Deploying to Chain B...' &&
+        npx hardhat run --no-compile scripts/deployChainB.js --network chainB &&
+        echo 'Deployment complete!'
+      "
+    depends_on:
+      chain-a:
+        condition: service_healthy
+      chain-b:
+        condition: service_healthy
+    networks:
+      - bridge-network
+
+  relayer:
+    build:
+      context: .
+      dockerfile: relayer/Dockerfile
+    restart: on-failure
+    environment:
+      - CHAIN_A_RPC_URL=http://chain-a:8545
+      - CHAIN_B_RPC_URL=http://chain-b:9545
+      - DEPLOYER_PRIVATE_KEY=${DEPLOYER_PRIVATE_KEY}
+      - CHAIN_A_ID=1111
+      - CHAIN_B_ID=2222
+      - CONFIRMATION_DEPTH=${CONFIRMATION_DEPTH:-3}
+      - DB_PATH=/usr/src/app/data/processed_nonces.json
+      - STORAGE_MODE=${STORAGE_MODE:-json}
+    volumes:
+      - relayer_data:/usr/src/app/data
+      - ./deployments:/usr/src/app/deployments
+    depends_on:
+      chain-a:
+        condition: service_healthy
+      chain-b:
+        condition: service_healthy
+      deploy-contracts:
+        condition: service_completed_successfully
+    networks:
+      - bridge-network
+
+networks:
+  bridge-network:
+    driver: bridge
+
+volumes:
+  relayer_data:

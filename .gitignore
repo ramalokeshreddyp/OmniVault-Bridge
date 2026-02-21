@@ -1,0 +1,14 @@
+node_modules/
+.env
+*.log
+artifacts/
+cache/
+typechain-types/
+coverage/
+coverage.json
+dist/
+relayer_data/
+data/
+*.db
+*.sqlite
+.DS_Store

@@ -1,0 +1,32 @@
+{
+  "name": "omnichain-bridge",
+  "version": "1.0.0",
+  "description": "A local omnichain asset bridge with governance recovery system",
+  "main": "index.js",
+  "scripts": {
+    "test": "hardhat test",
+    "compile": "hardhat compile",
+    "deploy:chainA": "hardhat run scripts/deployChainA.js --network chainA",
+    "deploy:chainB": "hardhat run scripts/deployChainB.js --network chainB",
+    "deploy:all": "npm run deploy:chainA && npm run deploy:chainB",
+    "test:integration": "hardhat test tests/integration.test.js",
+    "test:recovery": "hardhat test tests/recovery.test.js"
+  },
+  "keywords": [
+    "bridge",
+    "cross-chain",
+    "governance",
+    "relayer"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "hardhat": "^2.19.4"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.0.1",
+    "dotenv": "^16.3.1",
+    "ethers": "^6.10.0"
+  }
+}
